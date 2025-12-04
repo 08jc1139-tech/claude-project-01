@@ -1,0 +1,882 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>稟議書・決裁文書ドラフト生成アプリ</title>
+    <style>
+        /* ========================================
+           基本スタイル
+           ======================================== */
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Segoe UI', 'Yu Gothic', 'Meiryo', sans-serif;
+            line-height: 1.6;
+            color: #333;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+            overflow: hidden;
+        }
+
+        /* ========================================
+           ヘッダー
+           ======================================== */
+        header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        header h1 {
+            font-size: 28px;
+            margin-bottom: 10px;
+        }
+
+        header p {
+            font-size: 14px;
+            opacity: 0.9;
+        }
+
+        /* ========================================
+           メインコンテンツ
+           ======================================== */
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 0;
+        }
+
+        @media (max-width: 968px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* ========================================
+           フォームエリア（左側）
+           ======================================== */
+        .form-section {
+            padding: 30px;
+            border-right: 1px solid #e0e0e0;
+        }
+
+        @media (max-width: 968px) {
+            .form-section {
+                border-right: none;
+                border-bottom: 1px solid #e0e0e0;
+            }
+        }
+
+        .section-title {
+            font-size: 20px;
+            color: #667eea;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #667eea;
+        }
+
+        /* テンプレート選択 */
+        .template-selector {
+            margin-bottom: 30px;
+        }
+
+        .template-selector label {
+            display: block;
+            font-weight: bold;
+            margin-bottom: 8px;
+            color: #555;
+        }
+
+        .template-selector select {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #ddd;
+            border-radius: 5px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+
+        .template-selector select:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .template-description {
+            margin-top: 8px;
+            font-size: 14px;
+            color: #666;
+            font-style: italic;
+        }
+
+        /* フォーム */
+        .ringi-form {
+            display: none;
+        }
+
+        .ringi-form.active {
+            display: block;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            font-weight: bold;
+            margin-bottom: 6px;
+            color: #555;
+        }
+
+        .form-group label .required {
+            color: #e74c3c;
+            margin-left: 4px;
+        }
+
+        .form-group input[type="text"],
+        .form-group input[type="number"],
+        .form-group input[type="date"],
+        .form-group textarea {
+            width: 100%;
+            padding: 10px;
+            border: 2px solid #ddd;
+            border-radius: 5px;
+            font-size: 14px;
+            font-family: inherit;
+            transition: border-color 0.3s;
+        }
+
+        .form-group input:focus,
+        .form-group textarea:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .form-group textarea {
+            resize: vertical;
+            min-height: 80px;
+        }
+
+        .form-group .error-message {
+            color: #e74c3c;
+            font-size: 13px;
+            margin-top: 4px;
+            display: none;
+        }
+
+        .form-group.error input,
+        .form-group.error textarea {
+            border-color: #e74c3c;
+        }
+
+        .form-group.error .error-message {
+            display: block;
+        }
+
+        /* ボタン */
+        .button-group {
+            display: flex;
+            gap: 10px;
+            margin-top: 30px;
+        }
+
+        button {
+            flex: 1;
+            padding: 14px 20px;
+            border: none;
+            border-radius: 5px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-primary:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-secondary {
+            background: #95a5a6;
+            color: white;
+        }
+
+        .btn-secondary:hover:not(:disabled) {
+            background: #7f8c8d;
+        }
+
+        /* ========================================
+           プレビューエリア（右側）
+           ======================================== */
+        .preview-section {
+            padding: 30px;
+            background: #f8f9fa;
+        }
+
+        .preview-placeholder {
+            text-align: center;
+            color: #999;
+            padding: 60px 20px;
+            font-size: 16px;
+        }
+
+        .preview-placeholder i {
+            font-size: 60px;
+            margin-bottom: 20px;
+            display: block;
+        }
+
+        .preview-content {
+            display: none;
+            background: white;
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            max-height: 600px;
+            overflow-y: auto;
+        }
+
+        .preview-content.active {
+            display: block;
+        }
+
+        .export-buttons {
+            display: none;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        .export-buttons.active {
+            display: flex;
+        }
+
+        .btn-export {
+            flex: 1;
+            background: #27ae60;
+            color: white;
+        }
+
+        .btn-export:hover:not(:disabled) {
+            background: #229954;
+        }
+
+        .btn-copy {
+            background: #3498db;
+            color: white;
+        }
+
+        .btn-copy:hover:not(:disabled) {
+            background: #2980b9;
+        }
+
+        /* ========================================
+           通知・エラー表示
+           ======================================== */
+        .notification {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            padding: 15px 20px;
+            border-radius: 5px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+            z-index: 1000;
+            display: none;
+            max-width: 400px;
+            animation: slideIn 0.3s ease-out;
+        }
+
+        @keyframes slideIn {
+            from {
+                transform: translateX(400px);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+
+        .notification.show {
+            display: block;
+        }
+
+        .notification.success {
+            background: #27ae60;
+            color: white;
+        }
+
+        .notification.error {
+            background: #e74c3c;
+            color: white;
+        }
+
+        .notification.info {
+            background: #3498db;
+            color: white;
+        }
+
+        /* ========================================
+           ローディング
+           ======================================== */
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 20px;
+        }
+
+        .loading.active {
+            display: block;
+        }
+
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 10px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        /* ========================================
+           フッター
+           ======================================== */
+        footer {
+            text-align: center;
+            padding: 20px;
+            background: #f8f9fa;
+            color: #666;
+            font-size: 14px;
+        }
+    </style>
+</head>
+<body>
+    <!-- 通知エリア -->
+    <div id="notification" class="notification"></div>
+
+    <!-- メインコンテナ -->
+    <div class="container">
+        <!-- ヘッダー -->
+        <header>
+            <h1>📋 稟議書・決裁文書ドラフト生成アプリ</h1>
+            <p>フォームに入力して、稟議書のドラフトを自動生成します</p>
+        </header>
+
+        <!-- メインコンテンツ -->
+        <div class="main-content">
+            <!-- 左側: フォーム入力エリア -->
+            <div class="form-section">
+                <h2 class="section-title">📝 入力フォーム</h2>
+
+                <!-- テンプレート選択 -->
+                <div class="template-selector">
+                    <label for="template-select">稟議テンプレート</label>
+                    <select id="template-select">
+                        <option value="">-- テンプレートを選択してください --</option>
+                    </select>
+                    <div class="template-description" id="template-description"></div>
+                </div>
+
+                <!-- 動的フォーム -->
+                <div id="ringi-form" class="ringi-form">
+                    <!-- ここにフォームフィールドが動的に生成されます -->
+                </div>
+
+                <!-- ボタン -->
+                <div class="button-group">
+                    <button type="button" id="btn-preview" class="btn-primary" disabled>
+                        👁️ プレビュー生成
+                    </button>
+                    <button type="button" id="btn-clear" class="btn-secondary">
+                        🔄 クリア
+                    </button>
+                </div>
+            </div>
+
+            <!-- 右側: プレビュー表示エリア -->
+            <div class="preview-section">
+                <h2 class="section-title">👀 プレビュー</h2>
+
+                <div id="preview-placeholder" class="preview-placeholder">
+                    <div>📄</div>
+                    <p>左側のフォームに入力して<br>「プレビュー生成」ボタンを押してください</p>
+                </div>
+
+                <div class="loading" id="preview-loading">
+                    <div class="spinner"></div>
+                    <p>生成中...</p>
+                </div>
+
+                <div id="preview-content" class="preview-content">
+                    <!-- プレビュー内容が表示されます -->
+                </div>
+
+                <div class="export-buttons" id="export-buttons">
+                    <button type="button" id="btn-export-docx" class="btn-export">
+                        📄 Word出力
+                    </button>
+                    <button type="button" id="btn-export-pdf" class="btn-export">
+                        📕 PDF出力
+                    </button>
+                    <button type="button" id="btn-copy" class="btn-copy">
+                        📋 テキストコピー
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- フッター -->
+        <footer>
+            <p>&copy; 2025 稟議書生成アプリ | GitHub連携対応</p>
+        </footer>
+    </div>
+
+    <!-- JavaScript -->
+    <script>
+        /**
+         * 稟議書生成アプリ - クライアント側JavaScript
+         * ================================================
+         * main.py のAPIエンドポイントと通信し、稟議書を生成します。
+         */
+
+        // ========================================
+        // グローバル変数
+        // ========================================
+        let templates = [];              // テンプレート一覧
+        let currentTemplate = null;       // 現在選択中のテンプレート
+        let currentFormData = {};         // 現在のフォームデータ
+        let currentDraftText = '';        // 現在のドラフトテキスト（コピー用）
+
+        // API基底URL（GitHub Pages等でも動作するように相対パス）
+        const API_BASE = window.location.origin;
+
+        // ========================================
+        // 初期化
+        // ========================================
+        document.addEventListener('DOMContentLoaded', async () => {
+            await loadTemplates();
+            setupEventListeners();
+        });
+
+        // ========================================
+        // テンプレート読み込み
+        // ========================================
+        async function loadTemplates() {
+            try {
+                const response = await fetch(`${API_BASE}/api/templates`);
+                const data = await response.json();
+
+                if (!data.success) {
+                    throw new Error(data.error || 'テンプレートの読み込みに失敗しました');
+                }
+
+                templates = data.templates;
+                populateTemplateSelector();
+
+            } catch (error) {
+                console.error('テンプレート読み込みエラー:', error);
+                showNotification('テンプレートの読み込みに失敗しました', 'error');
+            }
+        }
+
+        // ========================================
+        // テンプレート選択肢を生成
+        // ========================================
+        function populateTemplateSelector() {
+            const select = document.getElementById('template-select');
+
+            templates.forEach(template => {
+                const option = document.createElement('option');
+                option.value = template.id;
+                option.textContent = template.name;
+                select.appendChild(option);
+            });
+        }
+
+        // ========================================
+        // イベントリスナー設定
+        // ========================================
+        function setupEventListeners() {
+            // テンプレート選択変更
+            document.getElementById('template-select').addEventListener('change', (e) => {
+                const templateId = e.target.value;
+                if (templateId) {
+                    loadTemplate(templateId);
+                } else {
+                    clearForm();
+                }
+            });
+
+            // プレビュー生成ボタン
+            document.getElementById('btn-preview').addEventListener('click', generatePreview);
+
+            // クリアボタン
+            document.getElementById('btn-clear').addEventListener('click', clearAll);
+
+            // エクスポートボタン
+            document.getElementById('btn-export-docx').addEventListener('click', () => exportDocument('docx'));
+            document.getElementById('btn-export-pdf').addEventListener('click', () => exportDocument('pdf'));
+            document.getElementById('btn-copy').addEventListener('click', copyToClipboard);
+        }
+
+        // ========================================
+        // テンプレート読み込み＆フォーム生成
+        // ========================================
+        function loadTemplate(templateId) {
+            currentTemplate = templates.find(t => t.id === templateId);
+
+            if (!currentTemplate) {
+                showNotification('テンプレートが見つかりません', 'error');
+                return;
+            }
+
+            // 説明表示
+            document.getElementById('template-description').textContent = currentTemplate.description;
+
+            // フォーム生成
+            const formContainer = document.getElementById('ringi-form');
+            formContainer.innerHTML = '';
+
+            currentTemplate.fields.forEach(field => {
+                const formGroup = createFormField(field);
+                formContainer.appendChild(formGroup);
+            });
+
+            formContainer.classList.add('active');
+            document.getElementById('btn-preview').disabled = false;
+
+            // プレビューをクリア
+            clearPreview();
+        }
+
+        // ========================================
+        // フォームフィールド生成
+        // ========================================
+        function createFormField(field) {
+            const formGroup = document.createElement('div');
+            formGroup.className = 'form-group';
+            formGroup.dataset.fieldId = field.id;
+
+            // ラベル
+            const label = document.createElement('label');
+            label.setAttribute('for', `field-${field.id}`);
+            label.innerHTML = field.label;
+            if (field.required) {
+                label.innerHTML += '<span class="required">*</span>';
+            }
+            formGroup.appendChild(label);
+
+            // 入力要素
+            let input;
+            if (field.type === 'textarea') {
+                input = document.createElement('textarea');
+                input.rows = 4;
+            } else {
+                input = document.createElement('input');
+                input.type = field.type;
+            }
+
+            input.id = `field-${field.id}`;
+            input.name = field.id;
+            if (field.placeholder) {
+                input.placeholder = field.placeholder;
+            }
+            if (field.required) {
+                input.required = true;
+            }
+
+            // バリデーション用のイベントリスナー
+            input.addEventListener('blur', () => validateField(field, input));
+            input.addEventListener('input', () => {
+                // エラー表示をクリア
+                formGroup.classList.remove('error');
+                const errorMsg = formGroup.querySelector('.error-message');
+                if (errorMsg) errorMsg.style.display = 'none';
+            });
+
+            formGroup.appendChild(input);
+
+            // エラーメッセージ表示用
+            const errorMessage = document.createElement('div');
+            errorMessage.className = 'error-message';
+            formGroup.appendChild(errorMessage);
+
+            return formGroup;
+        }
+
+        // ========================================
+        // フィールドバリデーション（クライアント側）
+        // ========================================
+        function validateField(fieldDef, inputElement) {
+            const formGroup = inputElement.closest('.form-group');
+            const errorMessage = formGroup.querySelector('.error-message');
+            const value = inputElement.value.trim();
+
+            // 必須チェック
+            if (fieldDef.required && !value) {
+                formGroup.classList.add('error');
+                errorMessage.textContent = `「${fieldDef.label}」は必須項目です。`;
+                errorMessage.style.display = 'block';
+                return false;
+            }
+
+            // 数値チェック
+            if (fieldDef.type === 'number' && value) {
+                const num = parseFloat(value);
+                if (isNaN(num)) {
+                    formGroup.classList.add('error');
+                    errorMessage.textContent = `「${fieldDef.label}」は数値を入力してください。`;
+                    errorMessage.style.display = 'block';
+                    return false;
+                }
+                if (fieldDef.validation === 'positive_number' && num <= 0) {
+                    formGroup.classList.add('error');
+                    errorMessage.textContent = `「${fieldDef.label}」は正の数値を入力してください。`;
+                    errorMessage.style.display = 'block';
+                    return false;
+                }
+            }
+
+            // バリデーションOK
+            formGroup.classList.remove('error');
+            errorMessage.style.display = 'none';
+            return true;
+        }
+
+        // ========================================
+        // フォーム全体のバリデーション
+        // ========================================
+        function validateForm() {
+            if (!currentTemplate) return false;
+
+            let isValid = true;
+            currentFormData = {};
+
+            currentTemplate.fields.forEach(field => {
+                const input = document.getElementById(`field-${field.id}`);
+                if (!input) return;
+
+                const value = input.value.trim();
+                currentFormData[field.id] = value;
+
+                if (!validateField(field, input)) {
+                    isValid = false;
+                }
+            });
+
+            return isValid;
+        }
+
+        // ========================================
+        // プレビュー生成
+        // ========================================
+        async function generatePreview() {
+            // バリデーション
+            if (!validateForm()) {
+                showNotification('入力内容に誤りがあります。確認してください。', 'error');
+                return;
+            }
+
+            // ローディング表示
+            document.getElementById('preview-placeholder').style.display = 'none';
+            document.getElementById('preview-content').classList.remove('active');
+            document.getElementById('preview-loading').classList.add('active');
+            document.getElementById('export-buttons').classList.remove('active');
+
+            try {
+                const response = await fetch(`${API_BASE}/api/preview`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        template_id: currentTemplate.id,
+                        form_data: currentFormData
+                    })
+                });
+
+                const data = await response.json();
+
+                if (!data.success) {
+                    throw new Error(data.error || 'プレビュー生成に失敗しました');
+                }
+
+                // プレビュー表示
+                currentDraftText = data.draft_text;
+                document.getElementById('preview-content').innerHTML = data.draft_html;
+                document.getElementById('preview-content').classList.add('active');
+                document.getElementById('export-buttons').classList.add('active');
+
+                showNotification('プレビューを生成しました', 'success');
+
+            } catch (error) {
+                console.error('プレビュー生成エラー:', error);
+                showNotification(`プレビュー生成に失敗しました: ${error.message}`, 'error');
+                document.getElementById('preview-placeholder').style.display = 'block';
+            } finally {
+                document.getElementById('preview-loading').classList.remove('active');
+            }
+        }
+
+        // ========================================
+        // ドキュメントエクスポート（Word/PDF）
+        // ========================================
+        async function exportDocument(format) {
+            if (!currentTemplate || !currentFormData) {
+                showNotification('プレビューを先に生成してください', 'error');
+                return;
+            }
+
+            const endpoint = format === 'docx' ? '/api/export/docx' : '/api/export/pdf';
+            const formatName = format === 'docx' ? 'Word' : 'PDF';
+
+            try {
+                showNotification(`${formatName}ファイルを生成中...`, 'info');
+
+                const response = await fetch(`${API_BASE}${endpoint}`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        template_id: currentTemplate.id,
+                        form_data: currentFormData
+                    })
+                });
+
+                if (!response.ok) {
+                    const errorData = await response.json().catch(() => ({}));
+                    throw new Error(errorData.error || `${formatName}出力に失敗しました`);
+                }
+
+                // ファイルダウンロード
+                const blob = await response.blob();
+                const contentDisposition = response.headers.get('Content-Disposition');
+                let filename = `ringi_${currentTemplate.id}_${new Date().getTime()}.${format}`;
+
+                // ファイル名を取得（可能なら）
+                if (contentDisposition) {
+                    const filenameMatch = contentDisposition.match(/filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/);
+                    if (filenameMatch && filenameMatch[1]) {
+                        filename = decodeURIComponent(filenameMatch[1].replace(/['"]/g, ''));
+                    }
+                }
+
+                // ダウンロード実行
+                const url = window.URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = filename;
+                document.body.appendChild(a);
+                a.click();
+                window.URL.revokeObjectURL(url);
+                document.body.removeChild(a);
+
+                showNotification(`${formatName}ファイルをダウンロードしました`, 'success');
+
+            } catch (error) {
+                console.error(`${formatName}エクスポートエラー:`, error);
+                showNotification(`${formatName}出力に失敗しました: ${error.message}`, 'error');
+            }
+        }
+
+        // ========================================
+        // テキストをクリップボードにコピー
+        // ========================================
+        function copyToClipboard() {
+            if (!currentDraftText) {
+                showNotification('コピーする内容がありません', 'error');
+                return;
+            }
+
+            navigator.clipboard.writeText(currentDraftText)
+                .then(() => {
+                    showNotification('テキストをクリップボードにコピーしました', 'success');
+                })
+                .catch(err => {
+                    console.error('コピーエラー:', err);
+                    showNotification('コピーに失敗しました', 'error');
+                });
+        }
+
+        // ========================================
+        // フォームクリア
+        // ========================================
+        function clearForm() {
+            document.getElementById('ringi-form').innerHTML = '';
+            document.getElementById('ringi-form').classList.remove('active');
+            document.getElementById('template-description').textContent = '';
+            document.getElementById('btn-preview').disabled = true;
+            currentTemplate = null;
+            currentFormData = {};
+        }
+
+        // ========================================
+        // プレビュークリア
+        // ========================================
+        function clearPreview() {
+            document.getElementById('preview-placeholder').style.display = 'block';
+            document.getElementById('preview-content').classList.remove('active');
+            document.getElementById('export-buttons').classList.remove('active');
+            currentDraftText = '';
+        }
+
+        // ========================================
+        // 全クリア
+        // ========================================
+        function clearAll() {
+            if (!confirm('すべての入力内容とプレビューをクリアしますか？')) {
+                return;
+            }
+
+            document.getElementById('template-select').value = '';
+            clearForm();
+            clearPreview();
+            showNotification('クリアしました', 'info');
+        }
+
+        // ========================================
+        // 通知表示
+        // ========================================
+        function showNotification(message, type = 'info') {
+            const notification = document.getElementById('notification');
+            notification.textContent = message;
+            notification.className = `notification ${type} show`;
+
+            setTimeout(() => {
+                notification.classList.remove('show');
+            }, 3000);
+        }
+    </script>
+</body>
+</html>
